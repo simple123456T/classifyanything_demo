@@ -1,0 +1,20 @@
+app:
+  demo_enabled: false
+model:
+  profile: chinese_clip_b16
+  model_dir: .cache/chinese_clip_b16
+  device: cpu
+  precision: fp32
+runtime:
+  cpu_num_threads: 6
+  max_concurrent_inferences: 1
+  max_wait_ms: 0
+image:
+  target_size: 224
+storage:
+  sqlite_path: data/chinese_clip_trial.db
+classification:
+  adaptive_multilabel: true
+  background_bank: .cache/chinese_clip_b16/background.npz
+  background_z: 2.0
+  default_threshold: 0.5

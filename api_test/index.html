@@ -1,0 +1,289 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>图片分类评测工作台</title>
+  <link rel="stylesheet" href="./styles.css?v=descriptions-1" />
+</head>
+<body>
+  <div class="page-shell">
+    <header class="report-header">
+      <div class="header-main">
+        <h1 class="report-title">图片分类评测工作台</h1>
+        <p class="report-subtitle">从本地文件夹或 ClickHouse 图库加载图片，按自定义类别运行分类。</p>
+      </div>
+      <a class="btn btn-outline" href="./benchmark-report.html">历史基准报告</a>
+    </header>
+
+    <main class="report-section evaluation-section" id="sec-evaluation" aria-labelledby="evaluationTitle">
+      <div class="section-head">
+        <div>
+          <h2 id="evaluationTitle">自定义数据集评测</h2>
+        </div>
+      </div>
+
+      <form id="evalForm">
+        <div class="card eval-setup">
+          <div class="eval-inputs">
+            <div class="eval-input">
+              <div class="card-head"><h3><label for="evalSource">图片来源</label></h3>
+                <select id="evalSource"><option value="local">本地文件夹</option><option value="gallery">ClickHouse 图库</option></select>
+              </div>
+              <div id="evalLocalPanel">
+              <button class="eval-folder-picker" type="button" id="evalChooseFolder" aria-describedby="evalFolderHelp">
+                <span class="eval-folder-icon" aria-hidden="true"></span>
+                <span id="evalFolderName">选择文件夹</span>
+              </button>
+              <input id="evalFiles" type="file" webkitdirectory multiple hidden />
+              <p class="card-note eval-hint" id="evalFolderHelp">自动扫描所有层级。每张图片归到它直接所在的子文件夹。</p>
+              </div>
+              <div class="hidden" id="evalGalleryPanel">
+                <label for="evalGalleryId">gallery_id</label>
+                <div class="eval-entry-row">
+                  <input type="text" id="evalGalleryId" maxlength="256" placeholder="输入图库 ID" />
+                  <button type="button" id="evalLookup" class="btn btn-outline" disabled>查询图库</button>
+                </div>
+                <p class="card-note eval-hint">图库图片按候选标签分类。查看逐图预测和耗时，或导出结果。</p>
+              </div>
+              <p class="card-note eval-hint hidden" id="evalDataset" aria-live="polite"></p>
+            </div>
+            <div class="eval-input">
+              <div class="card-head">
+                <h3><label for="evalLabels">候选标签</label></h3>
+                <button class="btn btn-outline btn-sm" id="evalUseFolders" type="button" disabled>补齐目录标签</button>
+              </div>
+              <textarea id="evalLabels" rows="6" spellcheck="false" autocomplete="off" aria-describedby="evalLabelsHelp"
+                placeholder="刀具&#10;赌博&#10;  wepoker&#10;  德州"></textarea>
+              <p class="card-note eval-hint" id="evalLabelsHelp">每行一个类别，下一级缩进两个空格。多标签模式下各级独立匹配，命中子类时也归入上级。</p>
+              <details id="evalDescriptionPanel">
+                <summary>补充分类描述（可选）</summary>
+                <p class="card-note eval-hint">只填写需要改进的类别。每行用等号分开完整路径和描述，描述最多 120 字。</p>
+                <textarea id="evalDescriptions" rows="3" aria-label="补充分类描述" placeholder="人物 / 多人合影 = 两人或多人一起面向镜头摆姿势拍照"></textarea>
+              </details>
+              <div class="eval-entry-row">
+                <select id="evalParent" aria-label="上级分类"><option value="">一级分类</option></select>
+                <input id="evalNewLabel" aria-label="新分类名称" placeholder="新分类名称" />
+                <button type="button" id="evalAddLabel" class="btn btn-outline btn-sm">添加分类</button>
+              </div>
+            </div>
+          </div>
+          <div class="eval-run">
+            <div class="eval-device">
+              <span class="eval-device-label" id="evalDeviceLabel">推理设备</span>
+              <div class="segmented-control eval-device-switch" role="group" aria-labelledby="evalDeviceLabel">
+                <label><input type="radio" name="evalDevice" value="cpu" checked /><span class="seg-btn">CPU</span></label>
+                <label><input type="radio" name="evalDevice" value="cuda" /><span class="seg-btn">GPU</span></label>
+              </div>
+              <span class="badge badge-neutral hidden" id="evalBackend"></span>
+              <label class="eval-device-label" for="evalStrategy">分类方式</label>
+              <select id="evalStrategy">
+                <option value="labels">候选标签（多标签）</option>
+                <option value="sjh">宋建辉 36 类双语原型（试验）</option>
+                <option value="fixed">固定一级类目试验（其他 / 涉黄）</option>
+              </select>
+              <label class="eval-device-label" id="evalThresholdField">命中阈值
+                <input id="evalThreshold" type="number" min="0" max="1" step="any" placeholder="自动" title="留空使用当前模型的自动策略。Chinese-CLIP 使用标准化分数，默认门槛为 0.5。" />
+              </label>
+            </div>
+            <div class="action-buttons">
+              <button class="btn btn-primary" id="evalStart" type="submit" disabled>开始评测</button>
+              <button class="btn btn-outline hidden" id="evalStop" type="button">停止</button>
+            </div>
+          </div>
+          <div class="eval-run-feedback hidden" id="evalFeedback">
+            <p id="evalStatus" class="section-desc" role="status"></p>
+            <progress id="evalProgress" class="hidden" aria-label="评测进度" max="1" value="0"></progress>
+          </div>
+        </div>
+
+        <details class="card mt-16 hidden" id="evalMapping">
+          <summary>
+            <h3>测试集类别</h3>
+            <span class="card-note">按完整路径区分子类，可为每个目录指定真实标签。</span>
+          </summary>
+          <div class="table-wrap eval-scroll-table">
+            <table class="data-table eval-mapping-table" aria-label="文件夹与真实标签">
+              <thead><tr><th scope="col">类别路径</th><th scope="col">图片数</th><th scope="col">真实标签</th></tr></thead>
+              <tbody id="evalMappingRows"></tbody>
+            </table>
+          </div>
+        </details>
+      </form>
+
+      <section class="live-gallery hidden" id="liveGallery" aria-labelledby="liveTitle">
+        <div class="card live-filters">
+          <div id="liveLevels"></div>
+          <div class="live-row">
+            <span class="live-row-name">筛选</span>
+            <div class="live-tools">
+              <select id="liveState" aria-label="分类状态">
+                <option value="all">全部状态</option>
+                <option value="matched">已命中</option>
+                <option value="unmatched">未命中</option>
+                <option value="failed">请求失败</option>
+              </select>
+              <input id="liveSearch" type="search" placeholder="搜索文件名或路径" aria-label="搜索文件名或路径" />
+              <button id="liveReset" type="button" class="btn btn-outline btn-sm">重置筛选</button>
+            </div>
+          </div>
+        </div>
+        <div class="card live-list">
+          <div class="card-head">
+            <div class="live-tools">
+              <h3 id="liveTitle">分类图片</h3>
+              <span class="card-note" id="liveCount"></span>
+            </div>
+            <span class="card-note" id="liveProgress"></span>
+          </div>
+          <div id="liveGrid" class="live-grid"></div>
+          <p id="liveEmpty" class="card-note"></p>
+          <nav class="live-tools live-pages" aria-label="分类图片分页">
+            <button id="livePrev" type="button" class="btn btn-outline btn-sm">上一页</button>
+            <span id="liveNumbers" class="live-tools"></span>
+            <button id="liveNext" type="button" class="btn btn-outline btn-sm">下一页</button>
+            <select id="liveSize" aria-label="每页图片数">
+              <option value="30">30 张/页</option>
+              <option value="60">60 张/页</option>
+              <option value="90">90 张/页</option>
+            </select>
+            <label>前往 <input id="livePage" type="number" value="1" min="1" aria-label="跳转到图片页码" /> 页</label>
+          </nav>
+        </div>
+        <dialog id="livePreview" aria-labelledby="liveFile">
+          <div class="card-head">
+            <h3 id="liveFile"></h3>
+            <form method="dialog"><button class="btn btn-outline btn-sm">关闭</button></form>
+          </div>
+          <div class="live-preview-body">
+            <div id="livePicture"></div>
+            <div id="liveInfo"></div>
+          </div>
+        </dialog>
+      </section>
+
+      <section class="report-section" aria-labelledby="evalOverviewTitle">
+        <div class="section-head">
+          <div>
+            <h2 id="evalOverviewTitle">核心指标总览</h2>
+            <p class="section-desc" id="evalOverviewNote">选择测试集并开始评测后，这里会显示实测指标。</p>
+          </div>
+          <div class="action-buttons hidden" id="evalOverviewControls">
+            <select id="evalLatencyScope" aria-label="统计耗时口径">
+              <option value="client">浏览器端到端耗时</option>
+              <option value="server">服务端内部耗时</option>
+            </select>
+          </div>
+        </div>
+        <div class="meta-chips eval-run-summary hidden" id="evalRunSummary"></div>
+        <div class="kpi-grid eval-kpi-grid" id="evalRunCards"></div>
+      </section>
+
+      <section class="report-section hidden" id="evalResults" aria-labelledby="evalResultTitle">
+        <div class="section-head">
+          <div>
+            <h2 id="evalResultTitle">评测明细</h2>
+            <p class="section-desc" id="evalAccuracyNote">目录命中率按图片统计，额外预测只在逐类评测中计入误报。导入标注仅用于逐类评测。</p>
+          </div>
+          <div class="action-buttons">
+            <select id="evalResultDevice" aria-label="查看设备结果"></select>
+            <button type="button" class="btn btn-outline" id="evalExport">导出 CSV</button>
+          </div>
+        </div>
+        <article class="card" id="evalQualityPanel">
+          <div class="card-head">
+            <h3>逐类精确率与召回率</h3>
+            <div class="action-buttons">
+              <button type="button" class="btn btn-outline btn-sm" id="evalTemplate">下载标注模板</button>
+              <button type="button" class="btn btn-outline btn-sm" id="evalImport">导入标注</button>
+              <input type="file" accept=".json,application/json" id="evalAnnotations" hidden />
+              <button type="button" class="btn btn-outline btn-sm hidden" id="evalResetAnnotations">清除标注</button>
+            </div>
+          </div>
+          <p class="card-note" id="evalQualityNote" role="status"></p>
+          <div class="table-wrap eval-scroll-table" id="evalQualityTable">
+            <table class="data-table" aria-label="逐类精确率与召回率">
+              <thead><tr><th>类别路径</th><th>正样本</th><th>命中 TP</th><th>误报 FP</th><th>漏报 FN</th><th>精确率</th><th>召回率</th><th>F1</th><th>双项 ≥90%</th></tr></thead>
+              <tbody id="evalQualityRows"></tbody>
+            </table>
+          </div>
+        </article>
+        <article class="card mt-16" id="evalRootPanel">
+          <div class="card-head"><h3>一级类别表现</h3><span class="card-note">按错分率从高到低排列</span></div>
+          <div class="table-wrap eval-scroll-table">
+            <table class="data-table" aria-label="一级类别表现">
+              <thead><tr><th scope="col">真实一级类别</th><th scope="col">已处理 / 样本</th><th scope="col">一级正确</th><th scope="col">跨一级错分</th><th scope="col">请求失败</th><th scope="col">命中率</th><th scope="col">错分率</th><th scope="col">正确且通过阈值</th><th scope="col">分析</th></tr></thead>
+              <tbody id="evalRootRows"></tbody>
+            </table>
+          </div>
+        </article>
+        <article class="card mt-16" id="evalCategoryPanel">
+          <div class="card-head"><h3>各类别命中率与耗时</h3></div>
+          <div class="table-wrap eval-scroll-table">
+            <table class="data-table eval-category-table" aria-label="各类别命中率与耗时">
+              <thead><tr><th scope="col">类别路径</th><th scope="col">真实标签</th><th scope="col">已处理 / 样本</th><th scope="col">一级命中率</th><th scope="col">二级命中率</th><th scope="col">完整类别命中率</th><th scope="col">请求失败</th><th scope="col">耗时 P50</th><th scope="col">分析</th></tr></thead>
+              <tbody id="evalCategoryRows"></tbody>
+            </table>
+          </div>
+        </article>
+        <div class="panel-grid eval-analysis-grid mt-16">
+          <article class="card">
+            <div class="card-head"><h3>服务端各阶段耗时</h3></div>
+            <div class="table-wrap">
+              <table class="data-table" aria-label="服务端各阶段耗时">
+                <thead><tr><th scope="col">阶段</th><th scope="col">平均</th><th scope="col">P50</th><th scope="col">P95</th></tr></thead>
+                <tbody id="evalStageRows"></tbody>
+              </table>
+            </div>
+          </article>
+          <article class="card" id="evalDiagnosis">
+            <div class="card-head">
+              <h3>错分分析</h3>
+              <select id="evalScope" aria-label="按真实类别查看错分"><option value="">全部类别</option></select>
+            </div>
+            <p class="card-note eval-diagnosis-note" id="evalDiagnosisNote" aria-live="polite"></p>
+            <div class="table-wrap eval-scroll-table">
+              <table class="data-table eval-confusions" aria-label="主要错分去向">
+                <thead><tr><th scope="col">真实标签 → 预测标签</th><th scope="col">错分层级</th><th scope="col">图片数</th></tr></thead>
+                <tbody id="evalConfusionRows"></tbody>
+              </table>
+            </div>
+          </article>
+        </div>
+        <article class="card mt-16">
+          <div class="card-head">
+            <h3>图片明细</h3>
+            <div class="action-buttons">
+              <select id="evalMatch" aria-label="按命中类别筛选"><option value="">全部命中类别</option></select>
+              <select id="evalFilter" aria-label="筛选图片明细">
+                <option value="all">全部结果</option>
+                <option value="unmatched">未命中</option>
+                <option value="incorrect">全部错分</option>
+                <option value="root-error">跨一级错分</option>
+                <option value="child-error">一级正确、下级错分</option>
+                <option value="failed">只看失败</option>
+              </select>
+            </div>
+          </div>
+          <div class="table-wrap eval-scroll-table eval-details">
+            <table class="data-table" aria-label="图片分类明细">
+              <thead><tr><th scope="col">文件路径</th><th scope="col">真实标签</th><th scope="col">预测标签与得分</th><th scope="col">耗时</th><th scope="col">结果</th></tr></thead>
+              <tbody id="evalDetailRows"></tbody>
+            </table>
+          </div>
+          <div id="evalDetailPages" class="eval-detail-pages action-buttons hidden" aria-label="图片明细分页">
+            <span id="evalDetailCount" class="card-note" aria-live="polite"></span>
+            <button id="evalDetailPrevious" type="button" class="btn btn-outline btn-sm">上一页</button>
+            <label for="evalDetailPage" class="card-note">页码</label>
+            <input id="evalDetailPage" type="number" min="1" max="1" step="1" value="1" />
+            <button id="evalDetailNext" type="button" class="btn btn-outline btn-sm">下一页</button>
+          </div>
+        </article>
+      </section>
+    </main>
+
+  </div>
+  <script src="./live-gallery.js?v=2"></script>
+  <script src="./evaluation.js?v=descriptions-1"></script>
+</body>
+</html>

@@ -1,0 +1,48 @@
+services:
+  classify-cpu:
+    build:
+      context: ..
+      dockerfile: deploy/Dockerfile.cpu
+    container_name: classifyanything-cpu
+    ports:
+      - "8000:8000"
+    environment:
+      - CLASSIFY_CONFIG_FILE=configs/cpu_prod.yaml
+      - CLASSIFY_DEVICE=cpu
+      - CLASSIFY_LOG_LEVEL=INFO
+    volumes:
+      - ../models:/app/models:ro
+      - ../data:/app/data
+    restart: unless-stopped
+
+  classify-gpu:
+    profiles: ["gpu"]
+    build:
+      context: ..
+      dockerfile: deploy/Dockerfile.gpu
+    container_name: classifyanything-gpu
+    ports:
+      - "8001:8000"
+    environment:
+      - CLASSIFY_CONFIG_FILE=configs/gpu_4060ti.yaml
+      - CLASSIFY_DEVICE=cuda
+    volumes:
+      - ../models:/app/models:ro
+      - ../data:/app/data
+    deploy:
+      resources:
+        reservations:
+          devices:
+            - driver: nvidia
+              count: 1
+              capabilities: [gpu]
+    restart: unless-stopped
+
+  redis:
+    profiles: ["cluster"]
+    image: redis:7-alpine
+    container_name: classifyanything-redis
+    ports:
+      - "6379:6379"
+    command: ["redis-server", "--maxmemory", "1gb", "--maxmemory-policy", "allkeys-lru"]
+    restart: unless-stopped

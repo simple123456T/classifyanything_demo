@@ -1,0 +1,76 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: classifyanything-cpu
+  labels:
+    app: classifyanything
+    tier: cpu
+spec:
+  replicas: 2
+  selector:
+    matchLabels:
+      app: classifyanything
+      tier: cpu
+  template:
+    metadata:
+      labels:
+        app: classifyanything
+        tier: cpu
+      annotations:
+        prometheus.io/scrape: "true"
+        prometheus.io/port: "8000"
+        prometheus.io/path: "/metrics"
+    spec:
+      containers:
+        - name: classifyanything
+          image: classifyanything:cpu-latest
+          ports:
+            - containerPort: 8000
+              name: http
+          env:
+            - name: CLASSIFY_CONFIG_FILE
+              value: "configs/cpu_prod.yaml"
+            - name: CLASSIFY_DEVICE
+              value: "cpu"
+            - name: CLASSIFY_APP__JSON_LOGS
+              value: "true"
+          resources:
+            requests:
+              cpu: "4"
+              memory: "2Gi"
+            limits:
+              cpu: "8"
+              memory: "4Gi"
+          livenessProbe:
+            httpGet:
+              path: /healthz
+              port: http
+            initialDelaySeconds: 10
+            periodSeconds: 15
+          readinessProbe:
+            httpGet:
+              path: /readyz
+              port: http
+            initialDelaySeconds: 15
+            periodSeconds: 10
+          volumeMounts:
+            - name: models
+              mountPath: /app/models
+              readOnly: true
+      volumes:
+        - name: models
+          persistentVolumeClaim:
+            claimName: classifyanything-models-pvc
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: classifyanything-cpu
+spec:
+  selector:
+    app: classifyanything
+    tier: cpu
+  ports:
+    - port: 80
+      targetPort: 8000
+      name: http

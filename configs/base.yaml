@@ -1,0 +1,102 @@
+# ClassifyAnything Base Configuration
+app:
+  name: "ClassifyAnything"
+  env: "production"
+  host: "0.0.0.0"
+  port: 8000
+  log_level: "INFO"
+  json_logs: false
+  demo_enabled: true
+  local_dataset_dir: "data/dataset"
+  local_image_base_url: "http://127.0.0.1:8000/demo-images"
+
+security:
+  api_key: ""
+  max_image_bytes: 20971520       # 20 MB
+  max_image_pixels: 50000000      # 50 MP decompression bomb guard
+  ssrf_enabled: true
+  ssrf_allow_loopback: true       # Allow local DB / test image server URLs
+  ssrf_allow_private_nets: true   # Allow intranet OSS / MinIO / NAS
+  ssrf_allowed_domains: []        # Empty = allow all non-blocked hosts
+  ssrf_blocked_cidrs:
+    - "169.254.0.0/16"            # Cloud metadata service protection
+    - "fe80::/10"
+
+model:
+  profile: "siglip2_b32_256"
+  models_root: "models"
+  model_dir: "models/siglip2_b32_256"
+  device: "auto"                  # auto | cpu | cuda | mock
+  precision: "auto"               # auto | int8 | fp16 | fp32
+  text_device: "cpu"              # Keep 256k-vocab text tower on CPU to save VRAM
+
+runtime:
+  cpu_num_threads: 0              # 0 = OpenVINO auto topology (optimal on hybrid P/E-core CPUs & Xeon)
+  cpu_performance_hint: "LATENCY" # LATENCY | THROUGHPUT
+  cpu_num_streams: 0              # 0 = auto per performance hint
+  gpu_device_id: 0
+  gpu_mem_limit_mb: 4096          # Cap ORT CUDA arena far below 16GB ceiling
+  enable_cuda_graph: true         # Static bs=1 constant-folded FP16 + CUDA Graph + IOBinding
+  gpu_keepalive_enabled: false    # Enabled in GPU profile to prevent WDDM P8 clock-down
+  gpu_keepalive_interval_sec: 1.5
+  gpu_keepalive_target_ms: 5.0
+  gpu_keepalive_max_burst: 12
+  gpu_keepalive_idle_timeout_sec: 300.0
+  max_batch_size: 1               # 1 = zero-overhead direct path on CPU
+  max_wait_ms: 2.5
+  max_queue_size: 128
+  max_concurrent_inferences: 2
+  warmup_enabled: true
+  warmup_batch_sizes: [1]
+
+image:
+  target_size: 256
+  mean: [0.5, 0.5, 0.5]
+  std: [0.5, 0.5, 0.5]
+  extreme_aspect_ratio: 3.0       # Use letterbox pad if max(w/h, h/w) > 3.0
+  enable_turbojpeg: true
+
+fetcher:
+  connect_timeout_sec: 1.5
+  read_timeout_sec: 3.0
+  total_timeout_sec: 4.0
+  max_connections: 100
+  max_keepalive_connections: 50
+  keepalive_expiry_sec: 60.0
+  http2: true
+  trust_env: false                # Bypass OS HTTP proxy for low-latency local/intranet image fetches
+  max_redirects: 3
+  prefetch_concurrency: 16
+  # Configurable URL rewrite rules (local mount / intranet VIP / OSS thumbnail)
+  # Example rules (disabled by default):
+  # - name: "oss-thumbnail"
+  #   pattern: "^(https?://[^/]+\\.aliyuncs\\.com/[^?]+)$"
+  #   replacement: "\\1?x-oss-process=image/resize,m_lfit,w_512,h_512/format,jpg/quality,q_85"
+  #   mode: "http"
+  rewrite_rules: []
+
+classification:
+  default_top_k: 5
+  default_threshold: 0.003        # Calibrated for SigLIP 2 logit_bias (~-16.77): positives >= 0.003, negatives < 0.0005
+  few_shot_alpha: 0.35
+  # Chinese-primary + English-auxiliary prompt ensemble templates (0ms online cost)
+  zh_prompt_templates:
+    - "{label}"
+    - "一张关于{label}的图片"
+    - "画面中的主要内容是{label}"
+    - "这是一张{label}的照片"
+  en_prompt_templates:
+    - "a photo of {label}"
+    - "an image showing {label}"
+
+cache:
+  embedding_cache_max_size: 100000   # ~300 MB RAM for 100k x 3KB vectors
+  embedding_cache_ttl_sec: 86400
+  label_cache_max_size: 50000
+  redis_url: ""                      # Optional L2 Redis (e.g., redis://localhost:6379/0)
+  redis_channel: "classifyanything:taxonomy_updates"
+
+storage:
+  backend: "sqlite"                  # sqlite | postgres
+  sqlite_path: "data/classify.db"
+  postgres_dsn: ""

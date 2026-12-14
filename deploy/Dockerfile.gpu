@@ -1,0 +1,32 @@
+# Consumer GPU Production Image (<= RTX 4060 Ti 16GB, ORT-CUDA FP16 + Dynamic Micro-Batch)
+FROM python:3.12-slim AS runtime
+
+ENV PIP_NO_CACHE_DIR=1 \
+    PYTHONUNBUFFERED=1 \
+    CLASSIFY_CONFIG_FILE=configs/gpu_4060ti.yaml \
+    CLASSIFY_DEVICE=cuda \
+    CLASSIFY_PRECISION=fp16
+
+RUN apt-get update && apt-get install -y --no-install-recommends \
+    libturbojpeg0 \
+    libgl1 \
+    libglib2.0-0 \
+    curl \
+    && rm -rf /var/lib/apt/lists/* \
+    && useradd -m -u 10001 appuser
+
+WORKDIR /app
+COPY pyproject.toml README.md ./
+COPY src ./src
+COPY configs ./configs
+RUN pip install --upgrade pip \
+    && pip install ".[gpu]" PyTurboJPEG openvino \
+    && mkdir -p /app/models /app/data && chown -R appuser:appuser /app
+
+USER appuser
+EXPOSE 8000
+
+HEALTHCHECK --interval=15s --timeout=3s --start-period=30s --retries=3 \
+    CMD curl -fsS http://127.0.0.1:8000/readyz || exit 1
+
+CMD ["uvicorn", "classifyanything.main:app", "--host", "0.0.0.0", "--port", "8000", "--workers", "1"]

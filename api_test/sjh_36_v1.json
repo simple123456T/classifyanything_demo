@@ -1,0 +1,361 @@
+{
+  "taxonomy_id": "sjh_36_v1",
+  "name": "宋建辉 36 类双语原型",
+  "default_threshold": 0.003,
+  "categories": [
+    {
+      "id": "二维码/微信收付款码",
+      "name": "微信收付款码",
+      "parent_id": "二维码",
+      "parent_name": "二维码",
+      "aliases": [
+        "绿色微信收款付款二维码界面",
+        "WeChat Pay green QR payment screen"
+      ]
+    },
+    {
+      "id": "二维码/支付宝收付款码",
+      "name": "支付宝收付款码",
+      "parent_id": "二维码",
+      "parent_name": "二维码",
+      "aliases": [
+        "蓝色支付宝收款付款二维码界面",
+        "Alipay blue QR payment screen"
+      ]
+    },
+    {
+      "id": "二维码/聚合支付码",
+      "name": "聚合支付码",
+      "parent_id": "二维码",
+      "parent_name": "二维码",
+      "aliases": [
+        "商家聚合收款二维码牌",
+        "aggregated merchant QR code payment stand"
+      ]
+    },
+    {
+      "id": "刀具",
+      "name": "刀具"
+    },
+    {
+      "id": "动物/河豚",
+      "name": "河豚",
+      "parent_id": "动物",
+      "parent_name": "动物",
+      "aliases": [
+        "河豚鱼",
+        "pufferfish"
+      ]
+    },
+    {
+      "id": "动物/牛马羊",
+      "name": "牛马羊",
+      "parent_id": "动物",
+      "parent_name": "动物",
+      "aliases": [
+        "牲畜牛马羊",
+        "cow horse sheep livestock"
+      ]
+    },
+    {
+      "id": "动物/猫狗猪",
+      "name": "猫狗猪",
+      "parent_id": "动物",
+      "parent_name": "动物",
+      "aliases": [
+        "宠物猫狗猪",
+        "cat dog pig"
+      ]
+    },
+    {
+      "id": "动物/虎狮",
+      "name": "虎狮",
+      "parent_id": "动物",
+      "parent_name": "动物",
+      "aliases": [
+        "老虎狮子",
+        "tiger lion"
+      ]
+    },
+    {
+      "id": "动物/蛇",
+      "name": "蛇",
+      "parent_id": "动物",
+      "parent_name": "动物",
+      "aliases": [
+        "蛇类爬行动物",
+        "snake"
+      ]
+    },
+    {
+      "id": "动物/鱼",
+      "name": "鱼",
+      "parent_id": "动物",
+      "parent_name": "动物",
+      "aliases": [
+        "淡水鱼",
+        "fish"
+      ]
+    },
+    {
+      "id": "动物/鸟",
+      "name": "鸟",
+      "parent_id": "动物",
+      "parent_name": "动物",
+      "aliases": [
+        "鸟类飞禽",
+        "bird"
+      ]
+    },
+    {
+      "id": "动物/鸡鸭鹅",
+      "name": "鸡鸭鹅",
+      "parent_id": "动物",
+      "parent_name": "动物",
+      "aliases": [
+        "家禽鸡鸭鹅",
+        "chicken duck goose poultry"
+      ]
+    },
+    {
+      "id": "卡证/名片",
+      "name": "名片",
+      "parent_id": "卡证",
+      "parent_name": "卡证",
+      "aliases": [
+        "个人商务名片",
+        "business card"
+      ]
+    },
+    {
+      "id": "卡证/户口本",
+      "name": "户口本",
+      "parent_id": "卡证",
+      "parent_name": "卡证",
+      "aliases": [
+        "居民户口簿",
+        "Chinese household registration booklet hukou"
+      ]
+    },
+    {
+      "id": "卡证/护照",
+      "name": "护照",
+      "parent_id": "卡证",
+      "parent_name": "卡证",
+      "aliases": [
+        "中国护照证件",
+        "passport booklet"
+      ]
+    },
+    {
+      "id": "卡证/结婚离婚证",
+      "name": "结婚离婚证",
+      "parent_id": "卡证",
+      "parent_name": "卡证",
+      "aliases": [
+        "红色结婚证或离婚证本子",
+        "Chinese marriage or divorce certificate booklet"
+      ]
+    },
+    {
+      "id": "卡证/证书",
+      "name": "证书",
+      "parent_id": "卡证",
+      "parent_name": "卡证",
+      "aliases": [
+        "荣誉证书资格证书",
+        "certificate diploma"
+      ]
+    },
+    {
+      "id": "卡证/身份证",
+      "name": "身份证",
+      "parent_id": "卡证",
+      "parent_name": "卡证",
+      "aliases": [
+        "中国居民身份证",
+        "Chinese national ID card"
+      ]
+    },
+    {
+      "id": "卡证/银行卡",
+      "name": "银行卡",
+      "parent_id": "卡证",
+      "parent_name": "卡证",
+      "aliases": [
+        "银行借记卡信用卡",
+        "bank credit debit card"
+      ]
+    },
+    {
+      "id": "卡证/驾驶证",
+      "name": "驾驶证",
+      "parent_id": "卡证",
+      "parent_name": "卡证",
+      "aliases": [
+        "机动车驾驶证",
+        "driver license"
+      ]
+    },
+    {
+      "id": "文档/发票",
+      "name": "发票",
+      "parent_id": "文档",
+      "parent_name": "文档",
+      "aliases": [
+        "增值税电子纸质发票",
+        "Chinese tax invoice receipt fapiao"
+      ]
+    },
+    {
+      "id": "文档/合同",
+      "name": "合同",
+      "parent_id": "文档",
+      "parent_name": "文档",
+      "aliases": [
+        "纸质合同协议文件",
+        "legal contract document"
+      ]
+    },
+    {
+      "id": "文档/名单",
+      "name": "名单",
+      "parent_id": "文档",
+      "parent_name": "文档",
+      "aliases": [
+        "人员表格名单列表",
+        "name list spreadsheet table"
+      ]
+    },
+    {
+      "id": "文档/红头文件",
+      "name": "红头文件",
+      "parent_id": "文档",
+      "parent_name": "文档",
+      "aliases": [
+        "带红色公文标题和印章的红头文件",
+        "official Chinese government red-header document with red stamp"
+      ]
+    },
+    {
+      "id": "文档/门诊病历单",
+      "name": "门诊病历单",
+      "parent_id": "文档",
+      "parent_name": "文档",
+      "aliases": [
+        "医院门诊病历处方化验单",
+        "hospital medical record prescription sheet"
+      ]
+    },
+    {
+      "id": "涉黄/招嫖小卡片",
+      "name": "招嫖小卡片",
+      "parent_id": "涉黄",
+      "parent_name": "涉黄",
+      "aliases": [
+        "色情招嫖宣传小卡片",
+        "adult escort business card with phone number"
+      ]
+    },
+    {
+      "id": "涉黄/色情暴露",
+      "name": "色情暴露",
+      "parent_id": "涉黄",
+      "parent_name": "涉黄",
+      "aliases": [
+        "色情低俗裸露图片",
+        "explicit nudity adult image"
+      ]
+    },
+    {
+      "id": "笑气/吹气球的人",
+      "name": "吹气球的人",
+      "parent_id": "笑气",
+      "parent_name": "笑气",
+      "aliases": [
+        "人在嘴里吹气球吸笑气",
+        "person blowing or inhaling balloon"
+      ]
+    },
+    {
+      "id": "笑气/笑气瓶",
+      "name": "笑气瓶",
+      "parent_id": "笑气",
+      "parent_name": "笑气",
+      "aliases": [
+        "一氧化二氮金属气瓶钢瓶",
+        "nitrous oxide gas cylinder bottle"
+      ]
+    },
+    {
+      "id": "赌博/wepoker",
+      "name": "wepoker",
+      "parent_id": "赌博",
+      "parent_name": "赌博",
+      "aliases": [
+        "手机德州扑克APP界面",
+        "mobile poker app game screenshot"
+      ]
+    },
+    {
+      "id": "赌博/六合彩",
+      "name": "六合彩",
+      "parent_id": "赌博",
+      "parent_name": "赌博",
+      "aliases": [
+        "六合彩开奖表",
+        "Mark Six lottery chart"
+      ]
+    },
+    {
+      "id": "赌博/彩票",
+      "name": "彩票",
+      "parent_id": "赌博",
+      "parent_name": "赌博",
+      "aliases": [
+        "体育彩票福利彩票",
+        "lottery ticket"
+      ]
+    },
+    {
+      "id": "赌博/德州",
+      "name": "德州",
+      "parent_id": "赌博",
+      "parent_name": "赌博",
+      "aliases": [
+        "德州扑克",
+        "Texas Hold'em poker table chips"
+      ]
+    },
+    {
+      "id": "赌博/扑克",
+      "name": "扑克",
+      "parent_id": "赌博",
+      "parent_name": "赌博",
+      "aliases": [
+        "扑克牌",
+        "playing cards"
+      ]
+    },
+    {
+      "id": "赌博/百家乐",
+      "name": "百家乐",
+      "parent_id": "赌博",
+      "parent_name": "赌博",
+      "aliases": [
+        "赌场百家乐台面",
+        "baccarat casino table"
+      ]
+    },
+    {
+      "id": "赌博/麻将",
+      "name": "麻将",
+      "parent_id": "赌博",
+      "parent_name": "赌博",
+      "aliases": [
+        "麻将牌局",
+        "mahjong tiles game"
+      ]
+    }
+  ]
+}

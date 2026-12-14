@@ -1,0 +1,24 @@
+app:
+  demo_enabled: false
+model:
+  profile: chinese_clip_b16
+  model_dir: .cache/chinese_clip_b16
+  device: cpu
+  precision: fp32
+runtime:
+  cpu_num_threads: 6
+  max_concurrent_inferences: 1
+  max_wait_ms: 0
+image:
+  target_size: 224
+storage:
+  sqlite_path: data/feedback_lab.db
+classification:
+  adaptive_multilabel: true
+  background_bank: .cache/lab/cn_bank.npz
+  background_z: 2.0
+  default_threshold: 0.5
+  # Offline simulation only. Replace this file with a locally reviewed artifact.
+  feedback_file: .cache/lab/cn_simulation.npz
+  auto_descriptions: false
+  auto_description_file: .cache/lab/descriptions.json

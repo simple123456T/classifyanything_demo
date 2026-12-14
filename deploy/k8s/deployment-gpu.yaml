@@ -1,0 +1,63 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: classifyanything-gpu
+  labels:
+    app: classifyanything
+    tier: gpu
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: classifyanything
+      tier: gpu
+  template:
+    metadata:
+      labels:
+        app: classifyanything
+        tier: gpu
+      annotations:
+        prometheus.io/scrape: "true"
+        prometheus.io/port: "8000"
+        prometheus.io/path: "/metrics"
+    spec:
+      containers:
+        - name: classifyanything
+          image: classifyanything:gpu-latest
+          ports:
+            - containerPort: 8000
+              name: http
+          env:
+            - name: CLASSIFY_CONFIG_FILE
+              value: "configs/gpu_4060ti.yaml"
+            - name: CLASSIFY_DEVICE
+              value: "cuda"
+          resources:
+            requests:
+              cpu: "4"
+              memory: "4Gi"
+              nvidia.com/gpu: "1"
+            limits:
+              cpu: "8"
+              memory: "8Gi"
+              nvidia.com/gpu: "1"
+          livenessProbe:
+            httpGet:
+              path: /healthz
+              port: http
+            initialDelaySeconds: 15
+            periodSeconds: 15
+          readinessProbe:
+            httpGet:
+              path: /readyz
+              port: http
+            initialDelaySeconds: 20
+            periodSeconds: 10
+          volumeMounts:
+            - name: models
+              mountPath: /app/models
+              readOnly: true
+      volumes:
+        - name: models
+          persistentVolumeClaim:
+            claimName: classifyanything-models-pvc

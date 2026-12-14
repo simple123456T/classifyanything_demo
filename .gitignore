@@ -1,0 +1,45 @@
+# Python & Virtual Environment
+.venv/
+__pycache__/
+*.py[cod]
+*$py.class
+.pytest_cache/
+.coverage
+htmlcov/
+*.egg-info/
+dist/
+build/
+
+# Isolated Project Caches (E: drive local caches)
+.cache/
+
+# Local Runtime Data & Generated Artifacts
+data/dataset/
+data/gallery_review_*/
+data/*.db
+data/*.db-wal
+data/*.db-shm
+models/
+!models/.gitkeep
+*.zip
+
+# Environment secrets
+.env
+configs/gallery.local.toml
+
+# Workstation environments, private inputs and generated trial files
+.venv-*/
+.ruff_cache/
+data/
+*.npz
+*.safetensors
+*.pth
+*.onnx
+*.bin
+*.pem
+*.key
+*.log
+.env.*
+!.env.example
+api_test/report_data*.json
+api_test/report_data.js

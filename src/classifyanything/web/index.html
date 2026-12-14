@@ -1,0 +1,237 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>ClassifyAnything — 企业级 50ms 开放词汇图片分类测试台</title>
+  <link rel="stylesheet" href="/ui/styles.css" />
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand">
+      <div class="brand-logo">CA</div>
+      <div>
+        <h1>ClassifyAnything</h1>
+        <p class="subtitle">企业级 ≤50ms 自定义图片分类控制台（双塔解耦 · 纯CPU / 消费级GPU）</p>
+      </div>
+    </div>
+    <div class="status-pills" id="statusPills">
+      <div class="device-switch" id="deviceSwitch" title="实时热切换视觉推理设备（GPU CUDA Graph FP16 / 纯 CPU OpenVINO INT8）">
+        <button class="dev-btn" id="btnDeviceCuda" data-device="cuda" type="button">GPU 推理</button>
+        <button class="dev-btn" id="btnDeviceCpu" data-device="cpu" type="button">CPU 推理</button>
+      </div>
+      <span class="pill pill-loading" id="pillStatus">连接中...</span>
+      <span class="pill" id="pillBackend">Backend: -</span>
+      <span class="pill" id="pillModel">Model: -</span>
+      <span class="pill" id="pillCache">3KB向量缓存: 0</span>
+    </div>
+    <div class="topbar-actions">
+      <button class="btn btn-ghost btn-sm" id="btnClearCache" title="清空L1 3KB图像向量缓存，用于对比冷图首次推理与缓存命中">清空向量缓存</button>
+      <a class="btn btn-ghost btn-sm" href="/docs" target="_blank">API Docs</a>
+      <a class="btn btn-ghost btn-sm" href="/metrics" target="_blank">Metrics</a>
+    </div>
+  </header>
+
+  <main class="layout">
+    <!-- Left Column: Taxonomy & Custom Label Workbench -->
+    <aside class="panel workbench">
+      <div class="panel-header">
+        <h2>自定义类目工作台</h2>
+        <div class="segmented" id="modeSwitch">
+          <button class="seg-btn active" data-mode="taxonomy">托管类目体系</button>
+          <button class="seg-btn" data-mode="adhoc">临时动态标签</button>
+        </div>
+      </div>
+
+      <!-- Mode A: Managed Taxonomy -->
+      <section id="panelTaxonomyMode">
+        <div class="form-row">
+          <label for="taxonomySelect">当前生效体系</label>
+          <div class="inline-group">
+            <select id="taxonomySelect"></select>
+            <button class="btn btn-secondary btn-sm" id="btnImportPreset" title="从本地 662 张测试集扫描导入 8 大类 / 40 子类">40类预设</button>
+          </div>
+        </div>
+
+        <div class="tax-meta" id="taxonomyMeta">尚未选择类目体系</div>
+
+        <div class="category-chips" id="taxonomyCategoryPreview"></div>
+
+        <details class="editor-box" id="taxonomyEditorBox">
+          <summary>新建 / 热编辑托管类目体系（保存即原子发布）</summary>
+          <div class="editor-inner">
+            <div class="grid-2">
+              <div class="form-row">
+                <label>体系 ID</label>
+                <input type="text" id="editTaxId" placeholder="custom_biz_v1" />
+              </div>
+              <div class="form-row">
+                <label>体系名称</label>
+                <input type="text" id="editTaxName" placeholder="我的自定义分类体系" />
+              </div>
+            </div>
+            <div class="form-row">
+              <label>类目明细（每行一条：<code>类目名 | 一级大类(可选) | 英文别名1,别名2(可选) | 阈值(可选)</code>）</label>
+              <textarea id="editTaxLines" rows="7" placeholder="宠物猫 | 动物 | cat, kitten | 0.15&#10;电子发票 | 文档 | tax invoice | 0.15&#10;微信收付款码 | 二维码 | WeChat Pay QR code"></textarea>
+            </div>
+            <div class="inline-group">
+              <button class="btn btn-primary btn-sm" id="btnSaveTaxonomy">保存并热发布</button>
+              <button class="btn btn-ghost btn-sm" id="btnLoadCurrentToEditor">载入当前体系编辑</button>
+              <button class="btn btn-danger btn-sm" id="btnDeleteTaxonomy">删除当前</button>
+            </div>
+            <div class="hint" id="taxEditorMsg"></div>
+          </div>
+        </details>
+      </section>
+
+      <!-- Mode B: Ad-Hoc Dynamic Labels -->
+      <section id="panelAdhocMode" class="hidden">
+        <div class="form-row">
+          <label for="adhocLabelsInput">临时自定义类目名称（逗号或换行分隔，支持中英文）</label>
+          <textarea id="adhocLabelsInput" rows="5" placeholder="德州扑克, 麻将, 宠物猫狗, 身份证, 发票, 微信收款码, 支付宝收款码, 聊天截图"></textarea>
+        </div>
+        <div class="quick-presets">
+          <span class="hint">快捷示例：</span>
+          <button class="chip-btn" data-labels="猫, 狗, 鸟, 鱼, 老虎狮子, 蛇">动物识别</button>
+          <button class="chip-btn" data-labels="微信收付款码, 支付宝收付款码, 聚合支付码, 聊天截图">支付与截图</button>
+          <button class="chip-btn" data-labels="身份证, 护照, 驾驶证, 银行卡, 结婚证, 户口本, 发票, 红头文件, 合同">卡证票据</button>
+          <button class="chip-btn" data-labels="德州扑克, 麻将, 扑克牌, 彩票, 百家乐">棋牌博弈</button>
+        </div>
+      </section>
+
+      <!-- Shared Inference Parameters -->
+      <hr class="divider" />
+      <div class="params-grid">
+        <div class="form-row">
+          <label for="paramTopK">Top-K 返回数: <strong id="topKVal">5</strong></label>
+          <input type="range" id="paramTopK" min="1" max="15" value="5" />
+        </div>
+        <div class="form-row">
+          <label for="paramThreshold">未知类拒识阈值: <strong id="threshVal">0.003</strong></label>
+          <input type="range" id="paramThreshold" min="0" max="0.20" step="0.001" value="0.003" />
+        </div>
+      </div>
+      <div class="toggles-row">
+        <label class="toggle">
+          <input type="checkbox" id="paramMultiLabel" />
+          <span>多标签模式</span>
+        </label>
+        <label class="toggle">
+          <input type="checkbox" id="paramUseCache" checked />
+          <span>启用 3KB 向量缓存</span>
+        </label>
+      </div>
+    </aside>
+
+    <!-- Right Column: Interactive Classification & 50ms SLA Dashboard -->
+    <section class="workspace">
+      <!-- Input Tabs -->
+      <div class="panel">
+        <div class="tabs" id="inputTabs">
+          <button class="tab-btn active" data-tab="url">URL 分类（本地 DB 测试库）</button>
+          <button class="tab-btn" data-tab="file">本地拖拽上传（任意格式）</button>
+          <button class="tab-btn" data-tab="batch">批量 URL 并发抽测</button>
+        </div>
+
+        <!-- Tab 1: URL Classify + 662 Real Dataset Gallery -->
+        <div class="tab-pane active" id="tab-url">
+          <div class="url-bar">
+            <input type="text" id="imageUrlInput" placeholder="输入图片 HTTP/HTTPS URL，或点击下方本地数据库测试样本自动填入..." />
+            <button class="btn btn-primary" id="btnClassifyUrl">立即分类</button>
+            <button class="btn btn-secondary" id="btnCompareColdWarm" title="自动清空缓存后连测两次，直观对比冷图首次推理与 3KB 向量缓存命中耗时">冷/热对比</button>
+          </div>
+
+          <div class="gallery-controls">
+            <span class="section-label">本地数据库测试集（<strong id="datasetTotalCount">0</strong> 张图，含 .pic / .webp / .avif / 无后缀）</span>
+            <div class="inline-group">
+              <select id="filterParent"><option value="">全部一级大类</option></select>
+              <select id="filterLeaf"><option value="">全部二级子类</option></select>
+              <button class="btn btn-ghost btn-sm" id="btnShuffleSamples">换一批样本</button>
+            </div>
+          </div>
+          <div class="sample-gallery" id="sampleGallery"></div>
+        </div>
+
+        <!-- Tab 2: Local File Drop -->
+        <div class="tab-pane" id="tab-file">
+          <div class="dropzone" id="dropzone">
+            <input type="file" id="fileInput" hidden />
+            <div class="dropzone-icon">IMG</div>
+            <p class="dropzone-title">拖拽任意图片到此，或点击选择文件</p>
+            <p class="hint">按二进制魔数识别：支持 JPEG / PNG(含透明) / WebP / GIF / BMP / TIFF / HEIC / AVIF / .pic / 无后缀文件</p>
+          </div>
+        </div>
+
+        <!-- Tab 3: Batch URL Concurrency -->
+        <div class="tab-pane" id="tab-batch">
+          <div class="batch-toolbar">
+            <div class="inline-group">
+              <label>批量抽样数：</label>
+              <select id="batchCountSelect">
+                <option value="8">8 张</option>
+                <option value="16" selected>16 张</option>
+                <option value="32">32 张</option>
+              </select>
+              <button class="btn btn-primary" id="btnRunBatch">从本地库随机抽样并发分类</button>
+            </div>
+            <div class="batch-stats" id="batchStats"></div>
+          </div>
+          <div class="batch-grid" id="batchGrid"></div>
+        </div>
+      </div>
+
+      <!-- Result & 50ms SLA Waterfall Visualizer -->
+      <div class="panel result-panel" id="resultPanel">
+        <div class="result-empty" id="resultEmpty">
+          选择上方任意本地测试集图片、粘贴图片 URL 或拖拽上传图片，即可在此查看分类结果与 50ms 全链路耗时瀑布图。
+        </div>
+
+        <div class="result-content hidden" id="resultContent">
+          <div class="result-top">
+            <div class="preview-card">
+              <img id="resultPreviewImg" alt="preview" />
+              <div class="img-meta-tags" id="resultImageMeta"></div>
+              <div class="ground-truth-tag hidden" id="resultGroundTruth"></div>
+            </div>
+
+            <div class="result-right">
+              <!-- SLA Waterfall Card -->
+              <div class="sla-card">
+                <div class="sla-header">
+                  <div>
+                    <span class="sla-label">端到端总耗时 (E2E)</span>
+                    <span class="sla-total" id="slaTotalMs">0.00 ms</span>
+                    <span class="sla-badge" id="slaBadge">PASS ≤ 50ms</span>
+                    <span class="cache-badge hidden" id="cacheHitBadge">3KB 向量缓存命中</span>
+                  </div>
+                  <span class="hint" id="slaComputeSummary"></span>
+                </div>
+
+                <div class="waterfall-track">
+                  <div class="waterfall-bars" id="waterfallBars"></div>
+                  <div class="sla-marker" title="50ms SLA 红线"><span>50ms 红线</span></div>
+                </div>
+                <div class="waterfall-legend" id="waterfallLegend"></div>
+                <div class="cold-warm-compare hidden" id="coldWarmCompare"></div>
+              </div>
+
+              <!-- Unknown Rejection Banner -->
+              <div class="unknown-banner hidden" id="unknownBanner">
+                触发开放集拒识（Unknown）：所有候选类目 Sigmoid 独立得分均低于当前阈值，系统已拦截低置信误判。
+              </div>
+
+              <!-- Predictions List -->
+              <div class="predictions-box">
+                <h3>Top-K 分类预测（SigLIP 2 独立 Sigmoid 概率）</h3>
+                <div id="predictionsList"></div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <script src="/ui/app.js" type="module"></script>
+</body>
+</html>

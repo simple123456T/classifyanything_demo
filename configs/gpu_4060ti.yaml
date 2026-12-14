@@ -1,0 +1,27 @@
+# Consumer GPU Production Configuration (<= RTX 4060 Ti 16GB, ORT-CUDA FP16 + Micro-Batch)
+app:
+  env: "production"
+  log_level: "INFO"
+
+model:
+  profile: "siglip2_b32_256"
+  model_dir: "models/siglip2_b32_256"
+  device: "cuda"
+  precision: "fp16"
+  text_device: "cpu"
+
+runtime:
+  gpu_device_id: 0
+  gpu_mem_limit_mb: 3072
+  enable_cuda_graph: true          # Static bs=1 constant-folded FP16 + CUDA Graph + IOBinding (<2ms)
+  gpu_keepalive_enabled: true      # Adaptive P-state guard preventing Windows WDDM P8 deep sleep
+  gpu_keepalive_interval_sec: 1.5
+  gpu_keepalive_target_ms: 5.0
+  gpu_keepalive_max_burst: 12
+  gpu_keepalive_idle_timeout_sec: 300.0
+  max_batch_size: 8
+  max_wait_ms: 0.0                # Greedy zero-wait dynamic batching (0ms idle overhead, auto-batches under QPS)
+  max_queue_size: 256
+  max_concurrent_inferences: 1
+  warmup_enabled: true
+  warmup_batch_sizes: [1, 4, 8]

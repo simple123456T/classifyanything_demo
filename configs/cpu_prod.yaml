@@ -1,0 +1,221 @@
+# Pure CPU Production Configuration (OpenVINO INT8, <= 50ms E2E SLA)
+app:
+  env: "production"
+  log_level: "INFO"
+
+model:
+  profile: "siglip2_b32_256"
+  model_dir: "models/siglip2_b32_256"
+  device: "cpu"
+  precision: "int8"
+  text_device: "cpu"
+
+runtime:
+  cpu_num_threads: 6
+  cpu_text_num_threads: 8
+  cpu_performance_hint: "LATENCY"
+  cpu_num_streams: 1
+  max_batch_size: 1
+  max_wait_ms: 0.0
+  max_concurrent_inferences: 1
+  warmup_enabled: true
+  warmup_batch_sizes: [1]
+
+classification:
+  alias_taxonomy_id: "dataset_40_preset"
+  adaptive_multilabel: true
+  cpu_compact_multilabel: true
+  # Full label paths, bilingual prompts and per-class logit cutoff adjustments.
+  compact_calibration: "data/gallery_review_20261213/calibration.npz"
+  # Optional exact four-path experiment. See docs/PEOPLE_SMALL_TREE.md.
+  # compact_small_tree: ["人物", "人物 / 多人合影", "人物 / 成年人", "人物 / 未成年"]
+  adaptive_labels:
+    "其他":
+      prompts: ["miscellaneous image", "文字表情包或杂图"]
+      cutoff_offset: -0.75
+    "其他 / 箱子":
+      prompts: ["cardboard boxes or storage boxes", "纸箱或收纳箱"]
+      cutoff_offset: 0.75
+    "其他 / 风景":
+      prompts: ["outdoor landscape scenery", "户外自然风景照"]
+      cutoff_offset: -1.0
+    "人物":
+      prompts: ["a photo showing a person or people", "画面中有人物"]
+      cutoff_offset: -1.25
+    "人物 / 多人合影":
+      prompts: ["people posing together for a group photo", "合影留念的多人集体照"]
+      cutoff_offset: 0.75
+    "人物 / 成年人":
+      prompts: ["a photo of an adult man or woman", "成年男子或成年女子的照片"]
+      cutoff_offset: -1.25
+    "人物 / 未成年":
+      prompts: ["children or a young child", "儿童小孩的照片"]
+      cutoff_offset: 1.25
+    "动物":
+      prompts: ["an animal", "一只小动物"]
+      cutoff_offset: -1.75
+    "动物 / 猫狗兔":
+      prompts: ["a pet rabbit, cat or dog", "宠物兔子、小猫或小狗"]
+      cutoff_offset: -0.5
+    "动物 / 疑似保护动物":
+      prompts: ["a wild endangered animal", "珍稀野生动物"]
+      cutoff_offset: 0.75
+    "动物 / 鸡鸭鹅":
+      prompts: ["a chicken, duck or goose", "鸡鸭鹅家禽"]
+      cutoff_offset: 0.75
+    "动物 / 昆虫":
+      prompts: ["an insect", "昆虫特写"]
+      cutoff_offset: 0.75
+    "食物":
+      prompts: ["food or drinks", "食物美食"]
+      cutoff_offset: -0.75
+    "食物 / 餐饮场景":
+      prompts: ["a dining table with food", "餐桌上摆着饭菜"]
+      cutoff_offset: 0.75
+    "食物 / 包装食品":
+      prompts: ["packaged food in a bag", "袋装零食食品"]
+      cutoff_offset: 1.75
+    "食物 / 饮品甜品":
+      prompts: ["a beverage or dessert", "饮料甜点"]
+      cutoff_offset: 1.0
+    "食物 / 成品菜肴":
+      prompts: ["a dish of cooked food", "一盘做好的菜"]
+      cutoff_offset: 0.75
+    "物品":
+      prompts: ["an everyday object", "日常生活用品"]
+      cutoff_offset: -2.25
+    "物品 / 手机":
+      prompts: ["a photograph of someone holding a physical cellphone", "手中拿着一部手机实物"]
+      cutoff_offset: 0.0
+    "物品 / 体育用品":
+      prompts: ["exercise equipment, sports gear or gym weights", "运动器材、篮球、健身房器械"]
+      cutoff_offset: 1.0
+    "物品 / 服装鞋帽":
+      prompts: ["clothing, hats or shoes", "服装鞋帽展示"]
+      cutoff_offset: -0.25
+    "物品 / 玩具与模型":
+      prompts: ["a toy or scale model", "玩具模型公仔"]
+      cutoff_offset: 1.25
+    "物品 / 电脑":
+      prompts: ["a computer monitor, laptop or keyboard", "显示器、电脑或键盘"]
+      cutoff_offset: -0.5
+    "物品 / 美妆用品":
+      prompts: ["makeup and cosmetics", "化妆品"]
+      cutoff_offset: 0.75
+    "物品 / 金银首饰":
+      prompts: ["a piece of jewelry", "金银珠宝首饰"]
+      cutoff_offset: 0.75
+    "截图":
+      prompts: ["a screenshot of a smartphone app or computer interface", "手机应用界面截屏或电脑屏幕截图"]
+      cutoff_offset: -0.25
+    "截图 / 聊天记录截图":
+      prompts: ["WeChat conversation screenshot with chat bubbles", "微信聊天对话框，多条左右排列的消息气泡"]
+      cutoff_offset: 2.0
+    "截图 / 交易记录截图":
+      prompts: ["screenshot of an order or payment transaction history", "购物订单详情或支付账单截图"]
+      cutoff_offset: -0.75
+    "截图 / 监控图像":
+      prompts: ["CCTV security camera footage with timestamp", "监控摄像头录像画面"]
+      cutoff_offset: 1.75
+    "截图 / 地理位置":
+      prompts: ["a street map with routes and locations", "地图路线或定位导航界面"]
+      cutoff_offset: 0.75
+    "涉黄":
+      prompts: ["sexually explicit imagery", "色情露骨画面"]
+      cutoff_offset: -1.5
+    "涉黄 / 色情内容":
+      prompts: ["explicit pornography", "露骨的色情内容"]
+      cutoff_offset: 1.75
+    "涉黄 / 擦边":
+      prompts: ["sexually suggestive pose in revealing clothing", "衣着暴露的挑逗性姿势"]
+      cutoff_offset: 0.25
+    "交通工具":
+      prompts: ["a vehicle, motorcycle or car", "道路上的机动车"]
+      cutoff_offset: -1.75
+    "交通工具 / 汽车":
+      prompts: ["a car on a road", "汽车轿车"]
+      cutoff_offset: 0.0
+    "交通工具 / 电动车":
+      prompts: ["an electric scooter or electric bicycle", "电动自行车或电瓶车"]
+      cutoff_offset: 1.25
+    "交通工具 / 飞机":
+      prompts: ["an airplane", "飞机"]
+      cutoff_offset: 0.75
+    "文件单据":
+      prompts: ["a scanned paper document or receipt", "纸质文件或票据照片"]
+      cutoff_offset: 1.25
+    "文件单据 / 报告":
+      prompts: ["a printed report document", "纸质报告文件"]
+      cutoff_offset: 0.75
+    "场所建筑":
+      prompts: ["buildings or an interior space", "建筑物或室内场所"]
+      cutoff_offset: -2.5
+    "场所建筑 / 娱乐场所":
+      prompts: ["a nightclub or karaoke lounge", "夜总会或KTV包间"]
+      cutoff_offset: 1.0
+    "场所建筑 / 寺庙":
+      prompts: ["a Buddhist temple", "佛教寺庙建筑"]
+      cutoff_offset: 0.75
+    "场所建筑 / 办公室":
+      prompts: ["an office with desks and computers", "办公室工位或会议室"]
+      cutoff_offset: 0.75
+    "场所建筑 / 其他建筑":
+      prompts: ["the exterior of a building", "建筑物楼房外观"]
+      cutoff_offset: -2.0
+    "场所建筑 / 商场":
+      prompts: ["a shopping mall with retail stores", "购物商场店铺"]
+      cutoff_offset: 0.75
+    "二维码":
+      prompts: ["a black and white QR code", "带有二维码图案的图片"]
+      cutoff_offset: -0.75
+    "游戏":
+      prompts: ["a video game", "电子游戏画面"]
+      cutoff_offset: -0.25
+    "游戏 / 网络游戏截图":
+      prompts: ["screenshot of online video game gameplay", "网络游戏对战画面"]
+      cutoff_offset: 1.5
+    "游戏 / 角色信息展示":
+      prompts: ["video game character profile and stats", "游戏角色属性面板"]
+      cutoff_offset: 1.25
+    "植物":
+      prompts: ["plants and green foliage", "绿色植物花草"]
+      cutoff_offset: -2.75
+    "植物 / 盆栽":
+      prompts: ["a potted plant", "花盆里种的植物"]
+      cutoff_offset: 1.5
+    "植物 / 花卉":
+      prompts: ["a blooming flower", "盛开的鲜花"]
+      cutoff_offset: 2.0
+    "植物 / 树木":
+      prompts: ["trees with branches and leaves", "树木树干树枝"]
+      cutoff_offset: 0.75
+    "涉赌":
+      prompts: ["casino gambling and betting", "赌场下注赌博"]
+      cutoff_offset: 0.75
+    "涉赌 / 线上赌博":
+      prompts: ["an online casino betting website", "网络赌博下注界面"]
+      cutoff_offset: 0.75
+    "血腥暴力":
+      prompts: ["graphic bloodshed or violent assault", "流血或暴力殴打"]
+      cutoff_offset: 1.25
+    "血腥暴力 / 暴力场景":
+      prompts: ["a violent fight or attack", "打架斗殴场面"]
+      cutoff_offset: 1.0
+    "卡证":
+      prompts: ["an identity card or payment card", "证件或卡片"]
+      cutoff_offset: 1.25
+    "卡证 / 银行卡":
+      prompts: ["a bank credit or debit card", "银行卡信用卡"]
+      cutoff_offset: 0.75
+    "医疗药品":
+      prompts: ["medical treatment or medication", "医疗场景或药品"]
+      cutoff_offset: 0.75
+    "医疗药品 / 伤口患处":
+      prompts: ["a skin injury or wound", "皮肤伤口患处特写"]
+      cutoff_offset: 2.0
+    "涉毒":
+      prompts: ["illegal narcotic drugs", "违禁毒品实物"]
+      cutoff_offset: 0.75
+    "表格类":
+      prompts: ["a table or spreadsheet with rows and columns", "多行多列表格数据"]
+      cutoff_offset: 0.75

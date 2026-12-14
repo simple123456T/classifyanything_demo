@@ -1,0 +1,416 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>历史图片分类基准报告 · GPU vs CPU</title>
+  <link rel="stylesheet" href="./styles.css" />
+</head>
+<body>
+  <div class="page-shell">
+    <!-- Top Header -->
+    <header class="report-header">
+      <div class="header-main">
+        <div class="badge-row">
+          <span class="badge badge-primary">ClassifyAnything API Benchmark</span>
+          <span class="badge badge-gpu" id="badgeGpuBackend">GPU: --</span>
+          <span class="badge badge-cpu" id="badgeCpuBackend">CPU: --</span>
+          <span class="badge badge-neutral" id="badgeModel">Model: --</span>
+        </div>
+        <h1 class="report-title">历史图片分类基准报告</h1>
+        <p class="report-subtitle" id="reportSubtitle">
+          正在加载测试报告数据...
+        </p>
+      </div>
+      <div class="header-actions">
+        <div class="segmented-control" role="group" aria-label="耗时统计口径">
+          <button type="button" class="seg-btn active" data-metric-scope="client">客户端端到端耗时</button>
+          <button type="button" class="seg-btn" data-metric-scope="server">服务端内部耗时</button>
+        </div>
+        <div class="action-buttons">
+          <a class="btn btn-outline" href="./index.html">返回评测工作台</a>
+          <label class="btn btn-outline" for="fileImportJson">导入 JSON</label>
+          <input type="file" id="fileImportJson" accept=".json,application/json" hidden />
+          <button type="button" class="btn btn-outline" id="btnExportCsv">导出 CSV</button>
+          <button type="button" class="btn btn-primary" id="btnPrintReport">打印 / PDF</button>
+        </div>
+      </div>
+    </header>
+
+    <!-- Empty / Error Banner (hidden once data loads) -->
+    <section class="empty-state hidden" id="emptyState">
+      <div class="empty-card">
+        <h2>未检测到测试报告数据</h2>
+        <p id="emptyStateMsg">
+          请先运行 <code>.\.venv\Scripts\python.exe api_test\run_benchmark.py</code> 生成
+          <code>report_data.js</code> / <code>report_data.json</code>，或点击右上角“导入 JSON”。
+        </p>
+      </div>
+    </section>
+
+    <main id="reportMain" class="hidden">
+      <!-- Quick Section Navigation -->
+      <nav class="section-nav" aria-label="报告章节导航">
+        <a href="#sec-overview" class="nav-pill">核心指标总览</a>
+        <a href="#sec-accuracy" class="nav-pill">各类别准确率</a>
+        <a href="#sec-latency" class="nav-pill">速度与耗时分析</a>
+        <a href="#sec-concurrency" class="nav-pill">并发与资源瓶颈</a>
+        <a href="#sec-confusion" class="nav-pill">5×5 混淆矩阵</a>
+        <a href="#sec-inspector" class="nav-pill">错分与极值样本</a>
+        <a href="#sec-env" class="nav-pill">测试环境与格式统计</a>
+      </nav>
+
+      <!-- Section 0: Executive KPI Cards -->
+      <section id="sec-overview" class="report-section">
+        <div class="section-head">
+          <div>
+            <h2>核心指标总览（GPU 显卡 vs CPU）</h2>
+            <p class="section-desc" id="overviewScopeNote">
+              全量关闭向量缓存（<code>use_embedding_cache=false</code>），逐张真实拉取图片 URL 并推理，统计口径：客户端端到端耗时
+            </p>
+          </div>
+          <div class="meta-chips" id="overviewMetaChips"></div>
+        </div>
+        <div class="kpi-grid" id="kpiGrid"></div>
+        <div class="insight-strip" id="insightStrip"></div>
+      </section>
+
+      <!-- Section 1: Per-Category Accuracy -->
+      <section id="sec-accuracy" class="report-section">
+        <div class="section-head">
+          <div>
+            <h2>各类别准确率与分类质量（5 大类别）</h2>
+            <p class="section-desc">
+              涵盖 刀具、办公环境、枪支弹药、现金、网站后台截图 的 Top-1 准确率（召回率）、精确率、F1 分数与平均置信度对比
+            </p>
+          </div>
+          <div class="segmented-control" id="catTableModeSwitch">
+            <button type="button" class="seg-btn active" data-cat-view="compare">双模式对比</button>
+            <button type="button" class="seg-btn" data-cat-view="cuda">仅 GPU 明细</button>
+            <button type="button" class="seg-btn" data-cat-view="cpu">仅 CPU 明细</button>
+          </div>
+        </div>
+
+        <div class="panel-grid panel-grid-accuracy">
+          <article class="card">
+            <div class="card-head">
+              <h3>各类别 Top-1 准确率对比</h3>
+              <div class="legend-inline">
+                <span class="legend-item"><i class="dot dot-gpu"></i>GPU (CUDA FP16)</span>
+                <span class="legend-item"><i class="dot dot-cpu"></i>CPU (OpenVINO INT8)</span>
+              </div>
+            </div>
+            <div class="chart-box" id="chartCategoryAccuracy"></div>
+          </article>
+
+          <article class="card">
+            <div class="card-head">
+              <h3>数据集样本分布与预测一致率</h3>
+              <span class="card-note" id="agreementBadge">--</span>
+            </div>
+            <div class="chart-box" id="chartDatasetDistribution"></div>
+            <div class="agreement-summary" id="agreementSummary"></div>
+          </article>
+        </div>
+
+        <article class="card mt-16">
+          <div class="card-head">
+            <h3>各类别完整评测指标表</h3>
+            <span class="card-note">准确率 = Top-1 命中数 / 成功测试数</span>
+          </div>
+          <div class="table-wrap">
+            <table class="data-table" id="tablePerCategory"></table>
+          </div>
+        </article>
+      </section>
+
+      <!-- Section 2: Speed & Latency Analysis -->
+      <section id="sec-latency" class="report-section">
+        <div class="section-head">
+          <div>
+            <h2>速度、总体耗时与单张耗时分布</h2>
+            <p class="section-desc">
+              全面呈现总体耗时、吞吐速度、单张最小/最大/中位数（P50）/P90/P95/P99 耗时、流水线阶段拆解与长程稳定性
+            </p>
+          </div>
+        </div>
+
+        <!-- Latency Summary Comparison Table + Batch Throughput Card -->
+        <div class="panel-grid panel-grid-2-1">
+          <article class="card">
+            <div class="card-head">
+              <h3>核心速度与耗时对比汇总</h3>
+              <span class="card-note" id="latencyTableScopeBadge">口径：客户端端到端耗时</span>
+            </div>
+            <div class="table-wrap">
+              <table class="data-table" id="tableLatencySummary"></table>
+            </div>
+          </article>
+
+          <article class="card">
+            <div class="card-head">
+              <h3>极值单张样本 &amp; Batch-64 吞吐</h3>
+              <span class="card-note">点击极值样本查看详情</span>
+            </div>
+            <div class="extremes-stack" id="extremesStack"></div>
+            <div class="batch-box" id="batchBenchmarkBox"></div>
+          </article>
+        </div>
+
+        <!-- Pipeline Stage Breakdown + Latency Distribution Histogram -->
+        <div class="panel-grid panel-grid-2 mt-16">
+          <article class="card">
+            <div class="card-head">
+              <h3>流水线分阶段耗时拆解（服务端内部）</h3>
+              <div class="segmented-control compact" id="stageAggSwitch">
+                <button type="button" class="seg-btn active" data-stage-agg="median">中位数 P50</button>
+                <button type="button" class="seg-btn" data-stage-agg="mean">平均值 Mean</button>
+              </div>
+            </div>
+            <div class="chart-box" id="chartStageBreakdown"></div>
+            <div class="stage-table-mini" id="stageMiniTable"></div>
+          </article>
+
+          <article class="card">
+            <div class="card-head">
+              <h3>单张图片耗时分布直方图</h3>
+              <div class="segmented-control compact" id="histMetricSwitch">
+                <button type="button" class="seg-btn active" data-hist-type="client">端到端耗时</button>
+                <button type="button" class="seg-btn" data-hist-type="vision">纯视觉推理</button>
+              </div>
+            </div>
+            <div class="chart-box" id="chartHistogram"></div>
+          </article>
+        </div>
+
+        <!-- Stability Timeline + Per-Category Latency -->
+        <div class="panel-grid panel-grid-2 mt-16">
+          <article class="card">
+            <div class="card-head">
+              <h3>全量测试耗时稳定性趋势（第 1 张 → 末张）</h3>
+              <div class="segmented-control compact" id="timelineMetricSwitch">
+                <button type="button" class="seg-btn active" data-tl-type="client">端到端中位数</button>
+                <button type="button" class="seg-btn" data-tl-type="vision">视觉推理中位数</button>
+              </div>
+            </div>
+            <div class="chart-box" id="chartTimeline"></div>
+          </article>
+
+          <article class="card">
+            <div class="card-head">
+              <h3>各类别耗时明细（最小 / 中位数 / 平均 / P95 / 最大）</h3>
+              <div class="segmented-control compact" id="catLatDeviceSwitch">
+                <button type="button" class="seg-btn active" data-catlat-dev="cuda">GPU</button>
+                <button type="button" class="seg-btn" data-catlat-dev="cpu">CPU</button>
+              </div>
+            </div>
+            <div class="table-wrap">
+              <table class="data-table compact-table" id="tableCategoryLatency"></table>
+            </div>
+          </article>
+        </div>
+      </section>
+
+      <!-- Section 2.5: Concurrency, GPU/CPU Resource Telemetry & Bottleneck Diagnosis -->
+      <section id="sec-concurrency" class="report-section hidden">
+        <div class="section-head">
+          <div>
+            <h2>高并发压测、GPU/CPU 资源占用与瓶颈定位</h2>
+            <p class="section-desc" id="concSubtitle">
+              覆盖 C=1, 4, 8, 16, 32 并发梯度下的真实 URL 压测与无拉图瓶颈隔离，实时采集显存、GPU 利用率/主频/功耗、CPU 核数与进程内存
+            </p>
+          </div>
+          <div class="meta-chips" id="concMetaChips"></div>
+        </div>
+
+        <div class="res-kpi-grid" id="concKpiGrid"></div>
+
+        <div class="panel-grid panel-grid-2 mt-16">
+          <article class="card">
+            <div class="card-head">
+              <h3>不同并发度下吞吐量 (QPS) 扩展对比</h3>
+              <div class="legend-inline">
+                <span class="legend-item"><i class="dot dot-gpu"></i>GPU URL</span>
+                <span class="legend-item"><i class="dot" style="background:#0284c7"></i>GPU 无拉图直传</span>
+                <span class="legend-item"><i class="dot dot-cpu"></i>CPU URL</span>
+                <span class="legend-item"><i class="dot" style="background:#9333ea"></i>CPU 无拉图</span>
+              </div>
+            </div>
+            <div class="chart-box" id="chartConcQps"></div>
+          </article>
+
+          <article class="card">
+            <div class="card-head">
+              <h3 id="concResChartTitle">GPU 显存占用与利用率随并发变化</h3>
+              <div class="segmented-control compact" id="concResChartSwitch">
+                <button type="button" class="seg-btn active" data-conc-chart="gpu">GPU 显存 &amp; 利用率</button>
+                <button type="button" class="seg-btn" data-conc-chart="cpu">CPU 占用 &amp; 核数</button>
+              </div>
+            </div>
+            <div class="chart-box" id="chartConcResource"></div>
+          </article>
+        </div>
+
+        <article class="card mt-16">
+          <div class="card-head">
+            <h3>并发梯度全维遥测明细表</h3>
+            <div class="segmented-control compact" id="concTableSwitch">
+              <button type="button" class="seg-btn active" data-conc-tab="gpu_url">GPU 真实 URL 并发</button>
+              <button type="button" class="seg-btn" data-conc-tab="gpu_file">GPU 无拉图 / 轻JPEG隔离</button>
+              <button type="button" class="seg-btn" data-conc-tab="cpu_url">CPU 真实 URL 并发</button>
+              <button type="button" class="seg-btn" data-conc-tab="cpu_file">CPU 无拉图纯算力</button>
+            </div>
+          </div>
+          <div class="table-wrap">
+            <table class="data-table compact-table" id="tableConcMetrics"></table>
+          </div>
+        </article>
+
+        <article class="card mt-16">
+          <div class="card-head">
+            <h3>GPU 瓶颈根因定位 &amp; CPU 资源占用结论</h3>
+            <span class="card-note">基于控制变量分层隔离实测自动归纳</span>
+          </div>
+          <div class="diagnosis-grid" id="bottleneckDiagnosisGrid"></div>
+          <div class="cpu-diag-banner" id="cpuDiagBanner"></div>
+        </article>
+      </section>
+
+      <!-- Section 3: Confusion Matrix -->
+      <section id="sec-confusion" class="report-section">
+        <div class="section-head">
+          <div>
+            <h2>5×5 混淆矩阵热力图</h2>
+            <p class="section-desc">
+              行表示真实类别，列表示接口 Top-1 预测类别；点击任意错分单元格可直接定位到对应错分样本
+            </p>
+          </div>
+          <div class="segmented-control" id="cmDeviceSwitch">
+            <button type="button" class="seg-btn active" data-cm-dev="cuda">GPU 混淆矩阵</button>
+            <button type="button" class="seg-btn" data-cm-dev="cpu">CPU 混淆矩阵</button>
+          </div>
+        </div>
+
+        <div class="panel-grid panel-grid-2-1">
+          <article class="card">
+            <div class="card-head">
+              <h3 id="cmTitle">GPU (CUDA FP16) 混淆矩阵</h3>
+              <span class="card-note">数值为样本数，括号内为行占比</span>
+            </div>
+            <div class="cm-container" id="confusionMatrixContainer"></div>
+          </article>
+
+          <article class="card">
+            <div class="card-head">
+              <h3>高频混淆对 Top 排行</h3>
+              <span class="card-note">点击筛选错分样本</span>
+            </div>
+            <div class="confusion-pairs" id="topConfusionPairs"></div>
+          </article>
+        </div>
+      </section>
+
+      <!-- Section 4: Misclassified & Outlier Sample Inspector -->
+      <section id="sec-inspector" class="report-section">
+        <div class="section-head">
+          <div>
+            <h2>错分样本、差异样本与极值样本检视器</h2>
+            <p class="section-desc">
+              支持按真实类别、预测类别与文件名筛选，点击卡片放大预览原图与 Top-3 置信度详情
+            </p>
+          </div>
+        </div>
+
+        <article class="card">
+          <div class="inspector-toolbar">
+            <div class="tab-bar" id="inspectorTabs">
+              <button type="button" class="tab-btn active" data-ins-tab="gpu_wrong">GPU 错分样本 <span class="tab-count" id="cntGpuWrong">0</span></button>
+              <button type="button" class="tab-btn" data-ins-tab="cpu_wrong">CPU 错分样本 <span class="tab-count" id="cntCpuWrong">0</span></button>
+              <button type="button" class="tab-btn" data-ins-tab="disagree">GPU/CPU 预测差异 <span class="tab-count" id="cntDisagree">0</span></button>
+              <button type="button" class="tab-btn" data-ins-tab="gpu_slow">GPU 最慢 Top-10</button>
+              <button type="button" class="tab-btn" data-ins-tab="cpu_slow">CPU 最慢 Top-10</button>
+              <button type="button" class="tab-btn" data-ins-tab="errors">请求失败样本 <span class="tab-count" id="cntErrors">0</span></button>
+            </div>
+
+            <div class="filter-bar">
+              <label class="filter-item">
+                <span>真实类别</span>
+                <select id="filterTrueLabel">
+                  <option value="">全部类别</option>
+                </select>
+              </label>
+              <label class="filter-item">
+                <span>预测类别</span>
+                <select id="filterPredLabel">
+                  <option value="">全部类别</option>
+                </select>
+              </label>
+              <label class="filter-item filter-search">
+                <span>搜索文件名 / ID</span>
+                <input type="search" id="filterSearch" placeholder="输入文件名或编号..." />
+              </label>
+              <button type="button" class="btn btn-outline btn-sm" id="btnResetFilters">重置筛选</button>
+            </div>
+          </div>
+
+          <div class="inspector-status" id="inspectorStatus"></div>
+          <div class="sample-grid" id="sampleGrid"></div>
+          <div class="pagination" id="inspectorPagination"></div>
+        </article>
+      </section>
+
+      <!-- Section 5: Image Formats & Environment Metadata -->
+      <section id="sec-env" class="report-section">
+        <div class="section-head">
+          <div>
+            <h2>图像格式分布、解码层级与测试环境</h2>
+            <p class="section-desc">记录本次测试的 MySQL 数据源、API 端点、模型配置、解码器命中情况与软硬件环境</p>
+          </div>
+        </div>
+
+        <div class="panel-grid panel-grid-2">
+          <article class="card">
+            <div class="card-head">
+              <h3>图像格式 &amp; 解码器层级统计</h3>
+              <span class="card-note">自动识别魔数头与三层解码路由</span>
+            </div>
+            <div id="formatAndDecoderBox"></div>
+          </article>
+
+          <article class="card">
+            <div class="card-head">
+              <h3>测试环境与数据源配置</h3>
+              <span class="card-note">可复现性审计信息</span>
+            </div>
+            <div class="env-kv-grid" id="envKvGrid"></div>
+          </article>
+        </div>
+      </section>
+    </main>
+
+    <footer class="report-footer">
+      <span>ClassifyAnything Image Classification Benchmark Dashboard</span>
+      <span id="footerGeneratedAt">--</span>
+    </footer>
+  </div>
+
+  <!-- Hover Tooltip -->
+  <div class="chart-tooltip hidden" id="chartTooltip"></div>
+
+  <!-- Image Lightbox Modal -->
+  <div class="modal-backdrop hidden" id="sampleModal" role="dialog" aria-modal="true">
+    <div class="modal-dialog">
+      <div class="modal-head">
+        <h3 id="modalTitle">样本详情</h3>
+        <button type="button" class="modal-close" id="btnCloseModal" aria-label="关闭">&times;</button>
+      </div>
+      <div class="modal-body" id="modalBody"></div>
+    </div>
+  </div>
+
+  <!-- Auto-generated data bundle for zero-CORS file:// viewing -->
+  <script src="./report_data.js"></script>
+  <script src="./app.js"></script>
+</body>
+</html>
+
