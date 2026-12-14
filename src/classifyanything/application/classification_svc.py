@@ -207,6 +207,31 @@ class ClassificationService:
             and self.vision_engine.scoring_mode == "sigmoid"
         )
 
+    @property
+    def reference_digest(self) -> str:
+        if self._background is None:
+            raise ValueError("Versioned trees require a reference bank")
+        return hashlib.sha256(self._background.tobytes()).hexdigest()
+
+    async def compile_tree(
+        self, labels: list[str], descriptions: dict[str, str]
+    ) -> CompiledTaxonomy:
+        compiled, _ = await asyncio.get_running_loop().run_in_executor(
+            self._adhoc_text_executor, self._compile_adhoc_labels_sync,
+            labels, 0.5, False, descriptions,
+        )
+        return compiled
+
+    async def encode_tree_image(self, content: bytes) -> np.ndarray:
+        revision = self._vision_revision
+        self._check_upload_runtime(revision, None)
+        tensor, *_ = await asyncio.get_running_loop().run_in_executor(
+            self._decode_executor, self._decode_and_preprocess_sync, content
+        )
+        vector, _ = await self.scheduler.infer_single(tensor)
+        self._check_upload_runtime(revision, None)
+        return l2_normalize(vector)
+
     async def prepare_labels(
         self, labels: list[str], threshold: float | None, descriptions: dict[str, str] | None = None
     ) -> float:

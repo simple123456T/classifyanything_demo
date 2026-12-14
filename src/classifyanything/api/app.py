@@ -183,6 +183,10 @@ def create_app(settings: Settings | None = None) -> FastAPI:
             vision_engine_cache={initial_device: vision_engine},
         )
         app.state.container = container
+        if cfg.storage.tree_db:
+            from classifyanything.application.trees import TreeService
+
+            app.state.trees = TreeService(cfg, classification_svc)
         logger.info(
             "classifyanything_ready",
             active_device=initial_device,
@@ -196,6 +200,8 @@ def create_app(settings: Settings | None = None) -> FastAPI:
             yield
         finally:
             logger.info("shutting_down_classifyanything")
+            if cfg.storage.tree_db:
+                app.state.trees.close()
             await scheduler.stop()
             await fetcher.close()
             classification_svc.close()
@@ -230,6 +236,10 @@ def create_app(settings: Settings | None = None) -> FastAPI:
             headers=headers,
         )
 
+    if cfg.storage.tree_db:
+        from classifyanything.api.routers.trees import router as tree_router
+
+        app.include_router(tree_router)
     app.include_router(health.router)
     app.include_router(runtime.router)
     app.include_router(taxonomies.router)
@@ -242,6 +252,6 @@ def create_app(settings: Settings | None = None) -> FastAPI:
 
         @app.get("/", include_in_schema=False)
         async def root_redirect() -> RedirectResponse:
-            return RedirectResponse(url="/ui/")
+            return RedirectResponse(url="/ui/v1/" if cfg.storage.tree_db else "/ui/")
 
     return app

@@ -101,6 +101,7 @@ class AdaptiveLabel(BaseModel):
 
 
 class ClassificationConfig(BaseModel):
+    review_model_dir: Path | None = None
     auto_descriptions: bool = False
     auto_description_file: Path | None = None
     feedback_file: Path | None = None
@@ -140,6 +141,7 @@ class CacheConfig(BaseModel):
 
 
 class StorageConfig(BaseModel):
+    tree_db: Path | None = None
     backend: str = "sqlite"  # sqlite | postgres
     sqlite_path: str = "data/classify.db"
     postgres_dsn: str = ""

@@ -1,0 +1,35 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>分类工作台 · ClassifyAnything</title>
+<link rel="stylesheet" href="./tree.css"><script src="./tree.js" defer></script>
+</head>
+<body>
+<header><div class="wrap nav"><strong><svg width="27" height="27" viewBox="0 0 28 28" fill="none" aria-hidden="true"><rect width="28" height="28" rx="8" fill="#11684e"/><path d="m6 11 8-5 8 5-8 5-8-5Zm0 5 8 5 8-5" stroke="#fff" stroke-width="2" stroke-linejoin="round"/></svg> ClassifyAnything</strong><span>本地工作台 <b>V1</b></span></div></header>
+<main class="wrap">
+<div class="intro"><div><h1>图片分类</h1><p>写下类别名称，保存后即可选择图片。无需设置阈值。</p></div><div class="version"><span id="version">未保存</span><button class="link" id="refresh">刷新版本</button></div></div>
+<div id="notice" role="status" aria-live="polite"></div>
+<div class="layout">
+<section class="editor"><h2><span>01</span> 分类定义</h2>
+<label for="labels">类别名称</label><p class="hint">每行一个，子类缩进两个空格。</p>
+<textarea id="labels" spellcheck="false" rows="8">人物
+  多人合影
+  成年人
+  未成年</textarea>
+<details id="extra"><summary>补充描述（可选）</summary><p class="hint">每行一条，使用完整路径。</p><textarea id="descriptions" rows="4" placeholder="人物 / 多人合影 = 至少两人面向镜头合照"></textarea></details>
+<button id="save" class="primary">保存分类</button>
+<div class="history"><label for="history">历史版本</label><div class="row"><select id="history"></select><button id="restore" disabled>恢复</button></div></div>
+</section>
+<section class="result"><h2><span>02</span> 识别与纠错</h2>
+<div class="drop" id="drop"><img alt="待分类图片预览" id="preview" hidden><div id="empty"><svg width="42" height="42" viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="2.6" aria-hidden="true"><rect x="6" y="7" width="36" height="34" rx="6"/><circle cx="18" cy="19" r="4"/><path d="m8 36 10-9 6 5 9-10 9 10"/></svg><h3>拖入图片，或从本机选择</h3><p>每张图只编码一次，可同时命中多个类别。</p></div><button id="pick" disabled>选择图片</button><input type="file" accept="image/*" id="file" hidden></div>
+<div id="output" hidden><h3 id="matches"></h3><p id="opinion" role="status"></p><p class="hint">分数是直接匹配的决策值，并非正确概率。子类命中也会归入上级。</p><div class="scroll"><table><thead><tr><th>分类路径</th><th>判定</th><th>分数</th><th>人工反馈</th></tr></thead><tbody id="rows"></tbody></table></div>
+<p class="hint">只记录明确标记的类别。年龄类仅为外观标签，不能用于核实年龄。</p>
+<label class="check"><input type="checkbox" id="validation"> 作为独立验证图（须审核所有类别，不参与训练）</label>
+<button class="primary" id="submit">提交反馈</button></div>
+</section>
+</div>
+<section class="learning"><h2><span>03</span> 纠错学习</h2><div id="progress">保存分类后，可通过反馈积累训练样本。</div><p class="hint" id="report"></p></section>
+<footer>同一浏览器保留工作区密钥。服务不长期保存原图，提交反馈后才保存该图的特征向量和标注。</footer>
+</main>
+</body></html>

@@ -10,6 +10,7 @@ from classifyanything.domain.math_ops import l2_normalize
 
 
 class ChineseClipEngine:
+    weight_digest = "7b7b583c210c867410bc6bdb8a55fe14eec62999e0a9ea31ff222dc501f9cfbe"
     model_id = "OFA-Sys/chinese-clip-vit-base-patch16"
     backend_name = "torch-chinese-clip-cpu"
     embedding_dim = 512
@@ -22,10 +23,7 @@ class ChineseClipEngine:
         from transformers import BertTokenizer, ChineseCLIPImageProcessorPil, ChineseCLIPModel
 
         with (folder / "pytorch_model.bin").open("rb") as f:
-            if (
-                hashlib.file_digest(f, "sha256").hexdigest()
-                != "7b7b583c210c867410bc6bdb8a55fe14eec62999e0a9ea31ff222dc501f9cfbe"
-            ):
+            if hashlib.file_digest(f, "sha256").hexdigest() != self.weight_digest:
                 raise ValueError("Unexpected Chinese-CLIP checkpoint")
         if threads:
             torch.set_num_threads(threads)

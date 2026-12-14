@@ -4,6 +4,8 @@
 
 ## 核心文档索引
 
+- **[V1 本地开发版：运行、接口和验收状态](docs/V1_DEVELOPMENT.md)** · [工作台](http://127.0.0.1:8019/ui/v1/)。独立配置，名称冷启动，不加载模拟纠错权重。
+
 - **[V1 技术架构决策](docs/ADR-001-CLASSIFICATION.md)**：默认模型、建类与推理流程、纠错发布条件及未实现范围。后续开发以此为准。
 
 - [新路线与首轮实测（2026-12-14）](docs/CLASSIFICATION_ROADMAP.md) · [14 组策略对照看板](docs/lab_20261214/index.html) · [逐类指标 JSON](docs/lab_20261214/metrics.json)。以下早期基准使用不同数据和硬件。
